@@ -2,9 +2,8 @@ package main
 
 import (
 	cfg "demo-weather/config"
-	reader2 "demo-weather/reader"
+	"demo-weather/geo"
 	"fmt"
-	"strings"
 )
 
 func main() {
@@ -19,13 +18,12 @@ func main() {
 
 	fmt.Printf("%+v\n", config)
 
-	reader := strings.NewReader("Hello World")
-	res, err := reader2.ReadChunks(reader, 4)
+	geoData, err := geo.GetMyLocation(config.City)
 
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	fmt.Println(string(res))
+	fmt.Println(geoData.City)
 }
