@@ -16,18 +16,18 @@ var ErrInvalidCity = errors.New("city must not contain only whitespace")
 
 type Client struct {
 	httpClient *http.Client
-	baseUrl    string
+	baseURL    string
 }
 
 func NewClient(httpClient *http.Client, baseUrl string) *Client {
-	client := Client{httpClient: httpClient, baseUrl: baseUrl}
+	client := Client{httpClient: httpClient, baseURL: baseUrl}
 
 	if httpClient == nil {
 		client.httpClient = &http.Client{Timeout: 10 * time.Second}
 	}
 
 	if baseUrl == "" {
-		client.baseUrl = defaultBaseURL
+		client.baseURL = defaultBaseURL
 	}
 	return &client
 }
@@ -36,7 +36,7 @@ type GeoData struct {
 	City string `json:"city"`
 }
 
-func (client *Client) GetMyLocation(city string) (GeoData, error) {
+func (c *Client) GetMyLocation(city string) (GeoData, error) {
 	trimmed := strings.TrimSpace(city)
 	if city != "" && trimmed == "" {
 		return GeoData{}, ErrInvalidCity
@@ -46,13 +46,13 @@ func (client *Client) GetMyLocation(city string) (GeoData, error) {
 		return GeoData{City: trimmed}, nil
 	}
 
-	req, err := http.NewRequest(http.MethodGet, client.baseUrl, nil)
+	req, err := http.NewRequest(http.MethodGet, c.baseURL, nil)
 	if err != nil {
 		return GeoData{}, fmt.Errorf("error creating request: %w", err)
 	}
 
 	req.Header.Set("User-Agent", "demo-weather/1.0")
-	resp, err := client.httpClient.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return GeoData{}, fmt.Errorf("geo service network: %w", err)
 	}
@@ -72,7 +72,7 @@ func (client *Client) GetMyLocation(city string) (GeoData, error) {
 
 	err = json.Unmarshal(data, &result)
 	if err != nil {
-		return GeoData{}, fmt.Errorf("geo service serialization: %w", err)
+		return GeoData{}, fmt.Errorf("geo service decode: %w", err)
 	}
 
 	if strings.TrimSpace(result.City) == "" {
