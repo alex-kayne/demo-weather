@@ -10,51 +10,73 @@ import (
 	"time"
 )
 
+const defaultBaseURL = "https://ipapi.co/json/"
+
+var ErrInvalidCity = errors.New("city must not contain only whitespace")
+
+type Client struct {
+	httpClient *http.Client
+	baseUrl    string
+}
+
+func NewClient(httpClient *http.Client, baseUrl string) *Client {
+	client := Client{}
+
+	if httpClient == nil {
+		client.httpClient = &http.Client{Timeout: 10 * time.Second}
+	}
+
+	if baseUrl == "" {
+		client.baseUrl = defaultBaseURL
+	}
+	return &client
+}
+
 type GeoData struct {
 	City string `json:"city"`
 }
 
-func GetMyLocation(city string) (GeoData, error) {
+func (client *Client) GetMyLocation(city string) (GeoData, error) {
 	trimmed := strings.TrimSpace(city)
 	if city != "" && trimmed == "" {
-		return GeoData{City: city}, errors.New("city must not contain only whitespace")
+		return GeoData{City: city}, nil
 	}
 
 	if trimmed != "" {
-		return GeoData{City: trimmed}, nil
+		return GeoData{}, nil
 	}
 
-	client := &http.Client{Timeout: 10 * time.Second}
-
-	req, err := http.NewRequest("GET", "https://ipapi.co/json/", nil)
+	req, err := http.NewRequest(http.MethodGet, "https://ipapi.co/json/", nil)
 	if err != nil {
-		return GeoData{}, err
+		return GeoData{}, fmt.Errorf("error creating request: %w", err)
 	}
 
 	req.Header.Set("User-Agent", "demo-weather/1.0")
-	resp, err := client.Do(req)
+	resp, err := client.httpClient.Do(req)
 	if err != nil {
-		return GeoData{}, err
+		return GeoData{}, fmt.Errorf("geo service network: %w", err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return GeoData{}, errors.New(fmt.Sprintf("geo service response status code %s", resp.Status))
+		return GeoData{}, fmt.Errorf("geo service response status code %s", resp.Status)
 	}
 
 	data, err := io.ReadAll(resp.Body)
-
 	if err != nil {
-		return GeoData{}, err
+		return GeoData{}, fmt.Errorf("geo service response: %w", err)
 	}
 
-	result := GeoData{}
+	var result GeoData
 
 	err = json.Unmarshal(data, &result)
-
 	if err != nil {
-		return GeoData{}, err
+		return GeoData{}, fmt.Errorf("geo service serialization: %w", err)
+	}
+
+	if strings.TrimSpace(result.City) == "" {
+		return GeoData{}, errors.New("geo data is empty")
 	}
 
 	return result, nil

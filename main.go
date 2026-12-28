@@ -4,25 +4,24 @@ import (
 	cfg "demo-weather/config"
 	"demo-weather/geo"
 	"fmt"
+	"os"
 )
 
 func main() {
 	fmt.Println("Weather application started")
 
 	config, err := cfg.NewConfig()
-
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
 	fmt.Printf("%+v\n", config)
-
-	geoData, err := geo.GetMyLocation(config.City)
-
+	geoClient := geo.NewClient(nil, "")
+	geoData, err := geoClient.GetMyLocation(config.City)
 	if err != nil {
-		fmt.Println(err)
-		return
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	fmt.Println(geoData.City)
