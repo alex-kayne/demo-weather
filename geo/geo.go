@@ -20,7 +20,7 @@ type Client struct {
 }
 
 func NewClient(httpClient *http.Client, baseUrl string) *Client {
-	client := Client{}
+	client := Client{httpClient: httpClient, baseUrl: baseUrl}
 
 	if httpClient == nil {
 		client.httpClient = &http.Client{Timeout: 10 * time.Second}
@@ -39,14 +39,14 @@ type GeoData struct {
 func (client *Client) GetMyLocation(city string) (GeoData, error) {
 	trimmed := strings.TrimSpace(city)
 	if city != "" && trimmed == "" {
-		return GeoData{City: city}, nil
+		return GeoData{}, ErrInvalidCity
 	}
 
 	if trimmed != "" {
-		return GeoData{}, nil
+		return GeoData{City: trimmed}, nil
 	}
 
-	req, err := http.NewRequest(http.MethodGet, "https://ipapi.co/json/", nil)
+	req, err := http.NewRequest(http.MethodGet, client.baseUrl, nil)
 	if err != nil {
 		return GeoData{}, fmt.Errorf("error creating request: %w", err)
 	}
@@ -59,7 +59,7 @@ func (client *Client) GetMyLocation(city string) (GeoData, error) {
 
 	defer resp.Body.Close()
 
-	if resp.StatusCode != 200 {
+	if resp.StatusCode != http.StatusOK {
 		return GeoData{}, fmt.Errorf("geo service response status code %s", resp.Status)
 	}
 

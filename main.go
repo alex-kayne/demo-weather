@@ -12,8 +12,8 @@ func main() {
 
 	config, err := cfg.NewConfig()
 	if err != nil {
-		fmt.Println(err)
-		return
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	fmt.Printf("%+v\n", config)
